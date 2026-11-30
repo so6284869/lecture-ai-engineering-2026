@@ -17,8 +17,10 @@ from app.mcp_agent import (
     describe_servers,
     read_config,
 )
+from app.mcp_server import make_quiz
 
 GLOSSARY_TOOL = "glossary_search_glossary"  # 設定ファイルのサーバー名 "glossary" が前に付く
+QUIZ_TOOL = "glossary_make_quiz"
 
 
 def _glossary_only_config(tmp_path):
@@ -42,6 +44,22 @@ def test_glossary_server_exposes_search_tool(tmp_path):
 
     offered = {t.name for t in model.last_model_request_parameters.function_tools}
     assert GLOSSARY_TOOL in offered  # 宿題でツールを足しても壊れないよう「含む」で判定
+    assert QUIZ_TOOL in offered
+
+
+def test_make_quiz_returns_question_for_available_lecture():
+    result = json.loads(make_quiz(2))
+
+    assert result["question"].startswith("「")
+    assert result["question"].endswith("」の意味は？")
+    assert result["answer"]
+
+
+def test_make_quiz_explains_unavailable_lecture():
+    result = make_quiz(99)
+
+    assert "第99回の用語が見つかりません" in result
+    assert "利用できる回:" in result
 
 
 def test_glossary_result_comes_back_through_mcp(tmp_path):
